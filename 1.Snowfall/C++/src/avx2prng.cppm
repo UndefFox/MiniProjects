@@ -32,26 +32,26 @@ public:
 		))
 	{};
 
-	/** @brief Generates 32 bit x 8 random nubers.
-	*
-	* @param max Maximum value that line can be.
-	*
-	* @return 32 bit x 8 random nubers stored in __m256i.
-	*/
-	__m256i newRanged32(uint32_t max) {
-		const __m256i left = newRanged32(max);
-		const __m256i right = newRanged32(max);
+	/** @brief Generates a vector of random number.
+	 *
+	 * @param max Maximum value that each value can be.
+	 *
+	 * @return 16 bit x 16 random numbers stored in __m256i.
+	 */
+	__m256i newRanged32(uint16_t max) {
+		__m256i left = newRanged16(max);
+		__m256i right = newRanged16(max);
 
 		return _mm256_packus_epi32(left, right);
 	}
 
-	/** @brief Generates 16 bit x 16 random nubers.
+	/** @brief Generates a vector of random number.
 	*
-	* @param max Maximum value that line can be.
+	* @param max Maximum value that each value can be.
 	*
-	* @return 16 bit x 16 random nubers stored in __m256i.
+	* @return 32 bit x 8 random numbers stored in __m256i.
 	*/
-	__m256i newRanged16(uint16_t max) {
+	__m256i newRanged16(uint32_t max) {
 		__m256i temp = _mm256_setzero_si256();
 
 		temp = _mm256_slli_epi32(seed, 13);

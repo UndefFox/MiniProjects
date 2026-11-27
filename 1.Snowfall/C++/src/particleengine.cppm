@@ -98,10 +98,10 @@ public:
 
 		for (auto& arche : archetypes) {
 			for (int i = 0; i < arche.particles.x.size(); i += CORDS_PER_LINE) {
-				_mm256_store_si256((__m256i*) &arche.particles.x[i], gen.newRanged16(width));
+                _mm256_store_si256((__m256i*) &arche.particles.x[i], gen.newRanged32(width));
 			}
 			for (int i = 0; i < arche.particles.y.size(); i += CORDS_PER_LINE) {
-				_mm256_store_si256((__m256i*) &arche.particles.y[i], gen.newRanged16(height));
+                _mm256_store_si256((__m256i*) &arche.particles.y[i], gen.newRanged32(height));
 			}
 		}
 
@@ -159,7 +159,7 @@ public:
 				const __m256i not_mask = _mm256_andnot_si256(mask, _mm256_set1_epi16(-1));
 
 				if (!_mm256_testz_si256(not_mask, not_mask)) {
-					const __m256i newYV = gen.newRanged16(arche.speed);
+					const __m256i newYV = gen.newRanged32(arche.speed);
 
 					yV = _mm256_and_si256(yV, mask);
 
@@ -168,7 +168,7 @@ public:
 						_mm256_and_si256(mask, yV)
 					);
 
-					const __m256i newXV = gen.newRanged16(width);
+					const __m256i newXV = gen.newRanged32(width);
 
 					xV = _mm256_or_si256(
 						_mm256_and_si256(not_mask, newXV),
