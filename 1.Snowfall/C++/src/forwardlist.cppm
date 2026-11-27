@@ -1,6 +1,5 @@
-#pragma once
-
-#include <atomic>
+export module forwardlist;
+import std;
 
 
 /** @brief A lock-free forward list class
@@ -9,7 +8,7 @@
 *     Access during Read is always safe.
 *     Access during Write must be exclusive.
 */
-template <class T>
+export template <class T>
 class ForwardList {
 private:
 	struct Node {

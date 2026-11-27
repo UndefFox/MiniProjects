@@ -1,12 +1,9 @@
-#include <iostream>
+import std;
+import signalwatcher;
+import particleengine;
+
 #include <sys/ioctl.h>
 #include <unistd.h>
-#include <cstdlib>
-
-#include <iostream>
-
-#include "signalwatcher.h"
-#include "particleengine.h"
 
 
 namespace ANCIICodes {

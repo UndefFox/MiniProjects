@@ -1,4 +1,6 @@
-cmake_minimum_required(VERSION 3.24.1)
+cmake_minimum_required(VERSION 4.5)
+
+set(CMAKE_CXX_MODULE_STD ON)
 
 project(SnowFall VERSION 2.0.0)
 
@@ -20,11 +22,13 @@ add_executable(snowfall)
 target_sources(snowfall
     PRIVATE
         src/main.cpp
-        src/signalwatcher.cpp src/signalwatcher.h
-        src/forwardlist.hpp
-        src/particleengine.cpp src/particleengine.h
-        src/avx2prng.cpp src/avx2prng.h
+    PRIVATE FILE_SET CXX_MODULES FILES
+        src/particleengine.cppm
+        src/avx2prng.cppm
+        src/forwardlist.cppm
+        src/signalwatcher.cppm
 )
+
 
 install(TARGETS snowfall
     RUNTIME DESTINATION "Snowfall"
