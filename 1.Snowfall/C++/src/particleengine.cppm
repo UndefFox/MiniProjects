@@ -68,6 +68,16 @@ private:
 	unsigned int width;
 	unsigned int height;
 
+
+private:
+    void clearBuffer() {
+        std::memset(buffer.data(), ' ', buffer.size());
+
+        for (int i = 0; i < height - 1; i++) {
+            buffer[width + (width + 1) * i] = '\n';
+        }
+    }
+
 public:
 	/** @brief Adds new particle type to the engine.
 	*
@@ -105,10 +115,11 @@ public:
 			}
 		}
 
-		const auto buffer_size = width * height;
-		buffer.reserve((buffer_size / CHARS_PER_LINE + 1) * CHARS_PER_LINE);
-		buffer.resize(buffer_size);
-		std::memset(buffer.data(), ' ', buffer.size());
+        const auto buffer_size = (width + 1) * height - 1;
+        buffer.reserve((buffer_size / CHARS_PER_LINE + 1) * CHARS_PER_LINE);
+        buffer.resize(buffer_size);
+
+        clearBuffer();
 	}
 
 	/** @brief Sleeps thread for the duration of one frame.
@@ -138,7 +149,7 @@ public:
 		__m256i widthV = _mm256_set1_epi32(width);
 		AVX2_PRNG_Generator gen{};
 
-		std::memset(buffer.data(), ' ', buffer.size());
+        clearBuffer();
 
 		for (auto& arche : archetypes) {
 			const __m256i speedV = _mm256_set1_epi16(arche.speed);
@@ -186,12 +197,14 @@ public:
 				__m256i xH = _mm256_cvtepu16_epi32(_mm256_extracti128_si256(xV, 0));
 				__m256i cordsV = _mm256_mullo_epi32(yH, widthV);
 				cordsV = _mm256_add_epi32(cordsV, xH);
+                cordsV = _mm256_add_epi32(cordsV, yH);
 				_mm256_store_si256((__m256i*) (cords), cordsV);
 
 				yH = _mm256_cvtepu16_epi32(_mm256_extracti128_si256(yV, 1));
 				xH = _mm256_cvtepu16_epi32(_mm256_extracti128_si256(xV, 1));
 				cordsV = _mm256_mullo_epi32(yH, widthV);
 				cordsV = _mm256_add_epi32(cordsV, xH);
+                cordsV = _mm256_add_epi32(cordsV, yH);
 				_mm256_store_si256((__m256i*) (cords + 8), cordsV);
 
 
@@ -217,13 +230,7 @@ public:
 	*  The screen isn't cleared automatically.
 	*/
     void display() const {
-        const auto p = buffer.data();
-
-        for (int i = 0; buffer.size() > i; i += width) {
-            if (i != 0) std::cout.put('\n');
-            std::cout.write(p + i, width);
-        }
-
+        std::cout.write(buffer.data(), (width + 1) * height - 1);
         std::cout.flush();
 	}
 };
