@@ -84,6 +84,14 @@ pub const ParticleEngine = struct {
 		self.lastFrame = std.Io.Clock.awake.now(g.io);
 	}
 
+	fn clearBuffer(self: *ParticleEngine) void {
+		@memset(self.frameBuffer.items, ' ');
+
+		for (0..(self.height - 1)) |i| {
+			self.frameBuffer.items[self.width + (self.width + 1) * i] = '\n';
+		}
+	}
+
 	pub fn resizeImage(self: *ParticleEngine, width: u16, height: u16) !void {
 		self.width = width;
 		self.height = height;
@@ -105,10 +113,11 @@ pub const ParticleEngine = struct {
 			}
 		}
 
-		const buffer_size = width * height;
+		const buffer_size = (width + 1) * height - 1;
 		try self.frameBuffer.ensureTotalCapacity(g.genAlloc, (buffer_size / CORDS_PER_LINE + 1) * CORDS_PER_LINE);
 		self.frameBuffer.items.len = buffer_size;
-		@memset(self.frameBuffer.items, ' ');
+
+		self.clearBuffer();
 	}
 
 	pub fn addArchetype(self: *ParticleEngine, char: u8, count: u32, gravity: u16) !void {
@@ -121,7 +130,7 @@ pub const ParticleEngine = struct {
 		const heightV: @Vector(16, u16) = @splat(self.height);
 		const widthV: @Vector(8, u32) = @splat(self.width);
 
-		@memset(self.frameBuffer.items, ' ');
+		self.clearBuffer();
 
 		for (self.archetypes.items) |*arche| {
 			const gravityV: @Vector(16, u16) = @splat(arche.gravity);
@@ -158,8 +167,8 @@ pub const ParticleEngine = struct {
 				const xHi: @Vector(8, u32) = @intCast(@shuffle(u16, xV, undefined, [8]i32{ 8, 9, 10, 11, 12, 13, 14, 15 }));
 
 				var cords: [16]u32 align(32) = undefined;
-				cords[0..8].* = yLo *% widthV +% xLo;
-				cords[8..16].* = yHi *% widthV +% xHi;
+				cords[0..8].* = yLo *% widthV +% xLo +% yLo;
+				cords[8..16].* = yHi *% widthV +% xHi +% yHi;
 
 				for (cords) |p| {
 					if (offset == particle_count) break :outer;
@@ -171,12 +180,7 @@ pub const ParticleEngine = struct {
 	}
 
 	pub fn display(self: *const ParticleEngine) !void {
-		var offset: usize = 0;
-		while (offset < self.frameBuffer.items.len) : (offset += self.width) {
-			if (offset != 0) try g.cout.interface.writeByte('\n');
-			try g.cout.interface.writeAll(self.frameBuffer.items[offset..(offset + self.width)]);
-		}
-
+		try g.cout.interface.writeAll(self.frameBuffer.items[0..((self.width + 1) * self.height - 1)]);
 		try g.cout.interface.flush();
 	}
 };
