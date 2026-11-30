@@ -1,55 +1,14 @@
-zig build-exe -O ReleaseFast -fstrip snowfall.zig
+# Implementation
 
+The implementation is simple: a ParticleEngine that generates a simple snowfall animation. AVX2 is used to optimize the calculation of larger numbers of particles. Structures are properly aligned to minimize cache misses.
 
-perf stat -r 1 -e cycles,instructions,branches,branch-misses,cache-references,cache-misses,LLC-loads,LLC-load-misses,L1-dcache-loads,L1-dcache-load-misses,dTLB-load-misses,dTLB-store-misses,iTLB-load-misses   -- ./snowfall -s '*' -c 200 -g 2 -p -s '#' -c 100 -g 3 -f 12
+### Points of interest
 
+- src/avx2prng.zig: AVX2_PRNG_Generator — pure AVX2 random generator without using slow module functions.
+- src/particleengine.zig: ParticleEngine::tick function — AVX2-accelerated processing of particles.
 
-ZIG:
+# Comment
 
- Performance counter stats for './snowfall -s * -c 200 -g 2 -p -s # -c 100 -g 3 -f 12':
+This project was mainly my own introduction to Zig. This version is almost an exact one-to-one copy of the C++ variant, minus a few small changes. Overall, the language is quite refreshing since it doesn't carry the weight of old paradigms. A few things I've enjoyed: vector primitives and loop tags that allow you to easily break out of nested loops without a separate bool flag. The first one actually made me notice an error in C++ while rewriting the engine; __m256i doesn't say what values are in there, so I passed 8 * 32-bit values while using it like 16 * 16-bit ones... Making code way more readable is also a plus, since I can use usual operators instead of a whole cascade of function calls. The dereference also allows for more nuanced control of memory, but it's definitely more error-prone, though built-in memory leak detection allows you to notice issues quite quickly.
 
-       456 864 570      cycles:u                                                                (61,53%)
-       840 059 260      instructions:u                                                          (69,23%)
-       117 822 485      branches:u                                                              (68,79%)
-         1 262 721      branch-misses:u                                                         (69,10%)
-        38 980 914      cache-references:u                                                      (68,76%)
-           183 085      cache-misses:u                                                          (69,14%)
-         1 375 691      LLC-loads:u                                                             (69,57%)
-             2 529      LLC-load-misses:u                                                       (69,51%)
-       130 998 524      L1-dcache-loads:u                                                       (69,68%)
-        26 957 207      L1-dcache-load-misses:u                                                 (69,34%)
-            23 708      dTLB-load-misses:u                                                      (61,64%)
-            10 161      dTLB-store-misses:u                                                     (61,39%)
-            26 587      iTLB-load-misses:u                                                      (61,55%)
-
-      15,023786559 seconds time elapsed
-
-       0,165588000 seconds user
-       3,699602000 seconds sys
-
-
-       
-       
-       
-C++:
-
- Performance counter stats for './snowfall -p -s * -c 200 -g 2 -p -s # -c 100 -g 3 -f 12':
-
-       604 511 275      cycles:u                                                                (61,18%)
-     1 340 899 197      instructions:u                                                          (69,23%)
-       218 928 946      branches:u                                                              (68,67%)
-         1 117 250      branch-misses:u                                                         (68,87%)
-        32 525 428      cache-references:u                                                      (68,89%)
-           231 577      cache-misses:u                                                          (69,53%)
-         1 463 915      LLC-loads:u                                                             (69,49%)
-             9 304      LLC-load-misses:u                                                       (69,95%)
-       434 364 108      L1-dcache-loads:u                                                       (69,31%)
-        25 728 418      L1-dcache-load-misses:u                                                 (69,29%)
-            30 155      dTLB-load-misses:u                                                      (61,83%)
-             6 689      dTLB-store-misses:u                                                     (61,18%)
-            50 387      iTLB-load-misses:u                                                      (61,80%)
-
-      15,013489510 seconds time elapsed
-
-       0,174902000 seconds user
-       3,692667000 seconds sys
+After a few performance tests, both languages showed basically the exact same performance, with C++ slightly slower by a margin of error. I'll probably pay more attention to the language as it gets more mature and easier to use in a production environment.

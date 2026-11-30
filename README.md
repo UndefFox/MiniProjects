@@ -21,6 +21,8 @@ Each implementation has its own README.md file, which provides details about tha
 
 [This](https://github.com/UndefFox/MiniProjects/tree/master/1.Snowfall) project was my first experience writing a small console application to explore basic concepts: receiving UNIX signals and handling them properly, retrieving input parameters in the standard way (getopt), and processing them, with some simple use of SIMD (AVX2) to make it better handle larger number of particles.
 
+Also my first experience using Zig to try out the language and see what pros and cons it has compared to the C++ version. Overall, the experience was quite positive, with a few features helping me notice bugs in my C++ version. The Zig version also has slightly better performance.
+
 
 ## <a id="netmesh">NetMesh</a>
 
