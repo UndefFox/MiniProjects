@@ -29,8 +29,11 @@ export enum class WatcherEvents : watcherEventsType_t {
 *  variable are registered.
 */
 class SignalWatcher {
-public:
+private:
+    std::array<std::atomic<bool>, (watcherEventsType_t)WatcherEvents::_SIZE> flags;
 
+
+public:
 	SignalWatcher() :
 		flags()
 	{
@@ -51,26 +54,18 @@ public:
 		}
 	}
 
-private:
-	std::array<std::atomic_flag, (watcherEventsType_t)WatcherEvents::_SIZE> flags;
-
-
-public:
 	/** @brief Returns if the signal was caught. The flag ressets after the call.
 	*
 	*  @p index Which event's flag must be checked.
 	*/
-	bool checkAndClearFlag(WatcherEvents index) {
-		bool result = flags[(watcherEventsType_t)index].test();
-		flags[(watcherEventsType_t)index].clear();
-
-		return result;
+    inline bool checkAndClearFlag(WatcherEvents index) {
+        return flags[(watcherEventsType_t)index].exchange(false, std::memory_order_relaxed);
 	}
 
 private:
 	static void notifyWatchers(WatcherEvents flag) {
 		for (auto& watcher : subscribers) {
-			watcher->flags[(watcherEventsType_t)flag].test_and_set();
+            watcher->flags[(watcherEventsType_t)flag].store(true, std::memory_order_relaxed);
 		}
 	}
 	static void callback(int signal) {

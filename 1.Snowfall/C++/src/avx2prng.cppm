@@ -10,7 +10,7 @@ import std;
 
 /** @brief AVX2 optimized PRNG.
 *
-*  The implimentation is based on Xorshift random generator
+*  The implementation is based on Xorshift random generator
 *  with rounding done by cool trick that I've found at
 *  \link https://stackoverflow.com/a/70565649 stackoverflow \endlink.
 */
@@ -38,9 +38,9 @@ public:
 	 *
 	 * @return 16 bit x 16 random numbers stored in __m256i.
 	 */
-	__m256i newRanged32(uint16_t max) {
-		__m256i left = newRanged16(max);
-		__m256i right = newRanged16(max);
+    __m256i newRanged16Bit(uint16_t max) {
+        __m256i left = newRanged32Bit(max);
+        __m256i right = newRanged32Bit(max);
 
 		return _mm256_packus_epi32(left, right);
 	}
@@ -51,7 +51,7 @@ public:
 	*
 	* @return 32 bit x 8 random numbers stored in __m256i.
 	*/
-	__m256i newRanged16(uint32_t max) {
+    __m256i newRanged32Bit(uint32_t max) {
 		__m256i temp = _mm256_setzero_si256();
 
 		temp = _mm256_slli_epi32(seed, 13);

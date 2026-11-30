@@ -76,8 +76,10 @@ pub const ParticleEngine = struct {
 	pub fn waitForFrameDelay(self: *ParticleEngine) !void {
 		const now = std.Io.Clock.awake.now(g.io);
 		const elapsed = self.lastFrame.durationTo(now).toNanoseconds();
-		if (@as(u32, 1_000_000_000) / self.fps > elapsed) {
-			try std.Io.sleep(g.io, .fromNanoseconds(@as(u32, 1_000_000_000) / self.fps - elapsed), .awake);
+		const NANOSEC_IN_SEC: u32 = 1_000_000_000;
+
+		if (NANOSEC_IN_SEC / self.fps > elapsed) {
+			try std.Io.sleep(g.io, .fromNanoseconds(NANOSEC_IN_SEC / self.fps - elapsed), .awake);
 		}
 		self.lastFrame = std.Io.Clock.awake.now(g.io);
 	}
@@ -98,8 +100,8 @@ pub const ParticleEngine = struct {
 				const xP: [*]align(32) u16 = @alignCast(xs.ptr + offset);
 				const yP: [*]align(32) u16 = @alignCast(ys.ptr + offset);
 
-				@as(*align(32) @Vector(16, u16), @ptrCast(xP)).* = avxRng.newRanged32(width);
-				@as(*align(32) @Vector(16, u16), @ptrCast(yP)).* = avxRng.newRanged32(height);
+				@as(*align(32) @Vector(16, u16), @ptrCast(xP)).* = avxRng.newRanged16Bit(width);
+				@as(*align(32) @Vector(16, u16), @ptrCast(yP)).* = avxRng.newRanged16Bit(height);
 			}
 		}
 
@@ -140,8 +142,8 @@ pub const ParticleEngine = struct {
 				const inside = yV < heightV;
 
 				if (@reduce(.Or, !inside)) {
-					const newYV = avxRng.newRanged32(arche.gravity);
-					const newXV = avxRng.newRanged32(self.width);
+					const newYV = avxRng.newRanged16Bit(arche.gravity);
+					const newXV = avxRng.newRanged16Bit(self.width);
 
 					yV = @select(u16, inside, yV, newYV);
 					xV = @select(u16, inside, xV, newXV);
@@ -150,8 +152,6 @@ pub const ParticleEngine = struct {
 				}
 				@as(*align(32) @Vector(16, u16), @ptrCast(yP)).* = yV;
 
-
-				// Low and high 8 lanes, widened to u32 before computing y * width + x.
 				const yLo: @Vector(8, u32) = @intCast(@shuffle(u16, yV, undefined, [8]i32{ 0, 1, 2, 3, 4, 5, 6, 7 }));
 				const yHi: @Vector(8, u32) = @intCast(@shuffle(u16, yV, undefined, [8]i32{ 8, 9, 10, 11, 12, 13, 14, 15 }));
 				const xLo: @Vector(8, u32) = @intCast(@shuffle(u16, xV, undefined, [8]i32{ 0, 1, 2, 3, 4, 5, 6, 7 }));

@@ -4,8 +4,6 @@ const g = @import("globals.zig");
 const p = @import("params.zig");
 const pe = @import("particleengine.zig");
 
-const ar = @import("avx2prng.zig");
-
 
 
 pub const ANSICodes = struct {
@@ -27,7 +25,7 @@ const HELP_TEXT =
 \\
 \\    -f     Sets fps for the animation.
 \\
-\\Example: snowfall -p -s '*' -c 200 -g 2 -p -s '#' -c 100 -g 3 -f 12
+\\Example: snowfall -s '*' -c 200 -g 2 -p -s '#' -c 100 -g 3 -f 12
 \\
 ;
 
@@ -59,7 +57,6 @@ fn onSignal(sig: std.posix.SIG) callconv(.c) void {
 		else => {},
 	}
 }
-
 
 pub const TermSize = struct { cols: u16, rows: u16 };
 

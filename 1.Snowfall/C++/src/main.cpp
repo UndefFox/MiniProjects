@@ -6,6 +6,7 @@ import particleengine;
 #include <unistd.h>
 
 
+
 namespace ANCIICodes {
 	const char* RETURN_TO_TOP_LEFT = "\x1b[H";
 	const char* CLEAR_TERMINAL = "\x1b[2J";
@@ -26,7 +27,7 @@ Parametrs:\n\
     \n\
     -f     Sets fps for the animation.\n\
 \n\
-Example: snowfall -p -s '*' -c 200 -g 2 -p -s '#' -c 100 -g 3 -f 12"
+Example: snowfall -s '*' -c 200 -g 2 -p -s '#' -c 100 -g 3 -f 12"
 	<< std::endl;
 }
 
@@ -46,11 +47,6 @@ winsize getTerminalSize() {
 *  @return true if the program can continue running; false otherwise.
 */
 bool processInputs(int argc, char *argv[], ParticleEngine& engine) {
-	if (argc == 1) {
-		showHelp();
-		return 0;
-	}
-
 	char opt;
 
 	struct particlePreset {
@@ -60,17 +56,15 @@ bool processInputs(int argc, char *argv[], ParticleEngine& engine) {
 	} preset;
 
 	try {
-		bool firstParticle = true;
 		while((opt = getopt(argc, argv, "hps:c:g:f:")) != -1) {
 			switch(opt) {
 				case 'h':
 					showHelp();
 					return false;
 				case 'p':
-					if (!firstParticle)
-						engine.addArchetype(preset.sim, preset.count, preset.grav);
+					engine.addArchetype(preset.sim, preset.count, preset.grav);
 					preset = particlePreset{};
-					firstParticle = false; break;
+					break;
 				case 's':
 					preset.sim = optarg[0];
 					break;
@@ -96,6 +90,7 @@ bool processInputs(int argc, char *argv[], ParticleEngine& engine) {
 
 int main(int argc, char *argv[]) {
 	std::ios_base::sync_with_stdio(false);
+	std::cin.tie(nullptr);
 
 	ParticleEngine engine{};
 	if (!processInputs(argc, argv, engine)) {
@@ -110,7 +105,7 @@ int main(int argc, char *argv[]) {
 
 	while (true) {
 		std::cout << ANCIICodes::RETURN_TO_TOP_LEFT;
-		if (watcher.checkAndClearFlag(WatcherEvents::INTERRUPT)) {
+        if (watcher.checkAndClearFlag(WatcherEvents::INTERRUPT)) {
 			std::cout << ANCIICodes::CLEAR_TERMINAL;
 			std::cout << "\nSnowfall is over :(" << std::endl;
 			break;
@@ -126,7 +121,7 @@ int main(int argc, char *argv[]) {
 			engine.display();
 		}
 
-		engine.waitForFrameDelay();
+        engine.waitForFrameDelay();
 	}
 
 	std::cout << ANCIICodes::SHOW_CURSOR;

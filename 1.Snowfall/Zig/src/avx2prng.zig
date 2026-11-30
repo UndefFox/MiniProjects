@@ -2,6 +2,11 @@ const g = @import("globals.zig");
 
 
 
+/// AVX2 optimized PRNG.
+///
+/// The implementation is based on Xorshift random generator
+/// with rounding done by cool trick that I've found at
+/// [stackoverflow](https://stackoverflow.com/a/70565649)
 pub const AVX2_PRNG_Generator = struct {
 	seed: @Vector(8, u32),
 
@@ -17,15 +22,15 @@ pub const AVX2_PRNG_Generator = struct {
 		return .{ .seed = @bitCast(lanes) };
 	}
 
-	pub fn newRanged32(self: *AVX2_PRNG_Generator, max: u32) @Vector(16, u16) {
-		const left: @Vector(8, u16) = @intCast(self.newRanged16(max));
-		const right: @Vector(8, u16) = @intCast(self.newRanged16(max));
+	pub fn newRanged16Bit(self: *AVX2_PRNG_Generator, max: u32) @Vector(16, u16) {
+		const left: @Vector(8, u16) = @intCast(self.newRanged32Bit(max));
+		const right: @Vector(8, u16) = @intCast(self.newRanged32Bit(max));
 
 		const mask = @Vector(16, i32){ 0, 1, 2, 3, -1, -2, -3, -4, 4, 5, 6, 7, -5, -6, -7, -8 };
 		return @shuffle(u16, left, right, mask);
 	}
 
-	pub fn newRanged16(self: *AVX2_PRNG_Generator, max: u32) @Vector(8, u32) {
+	pub fn newRanged32Bit(self: *AVX2_PRNG_Generator, max: u32) @Vector(8, u32) {
 		const s13: @Vector(8, u5) = @splat(13);
 		const s7: @Vector(8, u5) = @splat(7);
 		const s17: @Vector(8, u5) = @splat(17);

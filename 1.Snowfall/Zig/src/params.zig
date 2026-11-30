@@ -104,6 +104,10 @@ pub const Params = struct {
 						std.log.err("-s flag takes only a single char: {s}.", .{value});
 						return error.InvalidInputFormat;
 					}
+					else if (value[0] > 127) {
+						std.log.err("-s flag takes only ASCII characters: {s}.", .{value});
+						return error.InvalidInputFormat;
+					}
 					particleType.char = value[0];
 				},
 				'c' => {

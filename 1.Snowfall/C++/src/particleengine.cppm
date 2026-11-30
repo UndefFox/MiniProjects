@@ -98,10 +98,10 @@ public:
 
 		for (auto& arche : archetypes) {
 			for (int i = 0; i < arche.particles.x.size(); i += CORDS_PER_LINE) {
-                _mm256_store_si256((__m256i*) &arche.particles.x[i], gen.newRanged32(width));
+                _mm256_store_si256((__m256i*) &arche.particles.x[i], gen.newRanged16Bit(width));
 			}
 			for (int i = 0; i < arche.particles.y.size(); i += CORDS_PER_LINE) {
-                _mm256_store_si256((__m256i*) &arche.particles.y[i], gen.newRanged32(height));
+                _mm256_store_si256((__m256i*) &arche.particles.y[i], gen.newRanged16Bit(height));
 			}
 		}
 
@@ -144,12 +144,12 @@ public:
 		for (auto& arche : archetypes) {
 			const __m256i speedV = _mm256_set1_epi16(arche.speed);
 
-			cords_t* x = arche.particles.x.data();
-			cords_t* y = arche.particles.y.data();
+            cords_t* __restrict__ x = arche.particles.x.data();
+            cords_t* __restrict__ y = arche.particles.y.data();
 
 			bool flag = true;
 			const auto particle_count = arche.particles.size();
-			for (int i = 0; flag ;) {
+            for (std::size_t i = 0; flag && i < particle_count;) {
 				__m256i xV = _mm256_load_si256((const __m256i*) x);
 				__m256i yV = _mm256_load_si256((const __m256i*) y);
 
@@ -159,7 +159,7 @@ public:
 				const __m256i not_mask = _mm256_andnot_si256(mask, _mm256_set1_epi16(-1));
 
 				if (!_mm256_testz_si256(not_mask, not_mask)) {
-					const __m256i newYV = gen.newRanged32(arche.speed);
+                    const __m256i newYV = gen.newRanged16Bit(arche.speed);
 
 					yV = _mm256_and_si256(yV, mask);
 
@@ -168,7 +168,7 @@ public:
 						_mm256_and_si256(mask, yV)
 					);
 
-					const __m256i newXV = gen.newRanged32(width);
+                    const __m256i newXV = gen.newRanged16Bit(width);
 
 					xV = _mm256_or_si256(
 						_mm256_and_si256(not_mask, newXV),
@@ -197,13 +197,14 @@ public:
 
 
 				for (auto p : cords) {
-					if (i++ == particle_count) {
+                    if (i == particle_count) {
 						flag = false;
 						break;
 					}
-					else {
-						buffer[p] = arche.symbol;
-					}
+
+                    buffer[p] = arche.symbol;
+
+                    i += 1;
 				}
 
 				x += CORDS_PER_LINE;
@@ -216,12 +217,14 @@ public:
 	*
 	*  The screen isn't cleared automatically.
 	*/
-	void display() const {
-		std::basic_string_view view = buffer;
+    void display() const {
+        const auto p = buffer.data();
 
-		for (int i = 0; view.size() - width > i; i += width) {
-			std::cout << view.substr(i, width) << '\n';
-		}
-		std::cout << view.substr(view.size() - width, width) << std::flush;
+        for (int i = 0; buffer.size() > i; i += width) {
+            if (i != 0) std::cout.put('\n');
+            std::cout.write(p + i, width);
+        }
+
+        std::cout.flush();
 	}
 };
