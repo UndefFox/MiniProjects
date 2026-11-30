@@ -105,7 +105,6 @@ public:
 			}
 		}
 
-		// -1 to avoid autoscrolling by going to the next line
 		const auto buffer_size = width * height;
 		buffer.reserve((buffer_size / CHARS_PER_LINE + 1) * CHARS_PER_LINE);
 		buffer.resize(buffer_size);
