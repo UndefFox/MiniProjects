@@ -4,8 +4,8 @@
 
 using namespace Renderer;
 
-Instance::Instance(Params params) :
-    params(params),
+Instance::Instance(Params _params) :
+    params(_params),
     instance(initInstance()),
     physicalDevice(choosePhysicalDevice()),
     device(physicalDevice),
