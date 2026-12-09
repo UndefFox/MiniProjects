@@ -1,0 +1,183 @@
+#version 450
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+
+layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+
+
+struct Frame {
+    uvec3 data;
+    uint padding;
+};
+
+struct SimState {
+    // Fixed point with 19 values past point.
+    uint64_t t;
+    Frame lastFrame;
+    uint nextFrameIndex;
+    uint rngState;
+    uint recordIndex;
+};
+
+layout(push_constant) uniform Push {
+    uint completed;
+};
+layout(std430, binding = 0) coherent volatile buffer VariablesShared {
+    uint nextRecordingIndex;
+    uint nextQueueIndex;
+    uint currentSeed;
+};
+layout(std430, binding = 1) readonly buffer Variables {
+    uint maxSteps;
+    uint maxCompleted;
+    uint recordingCount;
+    uint recordingLength;
+
+    uint initX;
+    uint initY;
+    uint initV;
+
+    uint64_t stepSize;
+};
+// Rolling state of the simulation
+layout(std430, binding = 2) buffer SimulationsStates {
+    SimState simsStates[];
+};
+// Array of array of the output result of the simulation
+layout(std430, binding = 3) buffer Recordings {
+    Frame recordingsFrames[];
+};
+// Queue of indexes inside Recordings that are not in use
+layout(std430, binding = 4) readonly buffer FreeIndexes {
+    uint freeIndexes[];
+};
+// Queue of indexes inside Recordings that are ready
+layout(std430, binding = 5) buffer OutputQeueu {
+    uint outputQeueu[];
+};
+
+
+
+uint xorshift32(inout uint state) {
+    state ^= state << 13u;
+    state ^= state >> 7u;
+    state ^= state << 17u;
+    return state;
+}
+
+float random(inout uint state) {
+    uint r = xorshift32(state);
+    return 2.0 - uintBitsToFloat(0x3F800000u | (r >> 9u));
+}
+
+bool tryGetWork(bool forceNew) {
+    uint x = gl_GlobalInvocationID.x;
+
+    if (simsStates[x].recordIndex != ~0u) {
+        if (!forceNew) {
+            return true;
+        }
+    }
+
+    simsStates[x].recordIndex = ~0u;
+
+    uint cur = nextRecordingIndex;
+    while (true) {
+        if (   cur + completed >= maxCompleted
+            || cur >= recordingCount
+        ) {
+            return false;
+        }
+
+        uint prev = atomicCompSwap(nextRecordingIndex, cur, cur + 1u);
+        if (prev == cur) {
+            break;
+        }
+
+        cur = prev;
+    }
+
+    simsStates[x].lastFrame.data.x = initX;
+    simsStates[x].lastFrame.data.y = initY;
+    simsStates[x].lastFrame.data.z = initV;
+    simsStates[x].t = 0;
+    simsStates[x].nextFrameIndex = 0;
+    simsStates[x].rngState = atomicAdd(currentSeed, 1u);
+    simsStates[x].recordIndex = freeIndexes[cur];
+
+    return true;
+}
+
+const float l = 1e5;
+const float d = 0.1;
+const float a = 0.5;
+const float b = 2e-7;
+const float k = 100.0;
+const float u = 5.0;
+
+const ivec3 delta[6] = ivec3[6](
+    /* c6 */ ivec3( 1, 0, 0), /* c1 */ ivec3( 0, 0, -1), /* c2 */ivec3(-1, 0, 0),
+    /* c3 */ ivec3(-1, 1, 0), /* c4 */ ivec3( 0,-1, 0), /* c5 */ivec3( 0, 0, 1)
+);
+
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (!tryGetWork(false)) return;
+
+    SimState sS = simsStates[id];
+
+    uint stepCounter = 0u;
+    while (stepCounter < maxSteps) {
+        ++stepCounter;
+
+        float q = random(sS.rngState);
+
+        const uint x = sS.lastFrame.data.x;
+        const uint y = sS.lastFrame.data.y;
+        const uint v = sS.lastFrame.data.z;
+
+        const float c1 = u * v;
+        const float c2 = d * x      +c1;
+        const float c3 = b * x * v  +c2;
+        const float c4 = a * y      +c3;
+        const float c5 = k * y      +c4;
+        const float c6 = l          +c5;
+
+        sS.t += uint64_t(round((-log(q) * 1e19) / c6));
+
+        q = random(sS.rngState);
+
+        const float thr = q * c6;
+        uint mask = 0u;
+        mask |= (floatBitsToUint(thr - c1) >> 31u) << 0;
+        mask |= (floatBitsToUint(thr - c2) >> 31u) << 1;
+        mask |= (floatBitsToUint(thr - c3) >> 31u) << 2;
+        mask |= (floatBitsToUint(thr - c4) >> 31u) << 3;
+        mask |= (floatBitsToUint(thr - c5) >> 31u) << 4;
+
+        const uint idx = findLSB(mask) + 1;
+
+        ivec3 dd = delta[idx];
+        sS.lastFrame.data.xyz += dd.xyz;
+
+        while (stepSize < sS.t) {
+            recordingsFrames[sS.recordIndex * recordingLength + sS.nextFrameIndex] = sS.lastFrame;
+            sS.nextFrameIndex++;
+            sS.t -= stepSize;
+
+            if (sS.nextFrameIndex == recordingLength) {
+                const uint queueIndex = atomicAdd(nextQueueIndex, 1u);
+                simsStates[id] = sS;
+
+                outputQeueu[queueIndex] = sS.recordIndex;
+
+                if (!tryGetWork(true)) return;
+                sS = simsStates[id];
+
+                break;
+            }
+        }
+    }
+
+    simsStates[id] = sS;
+}

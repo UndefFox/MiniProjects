@@ -14,6 +14,7 @@ Each implementation has its own README.md file, which provides details about tha
 2. [NetMesh](#netmesh)
 3. [Preview Renderer](#previewrenderer)
 4. [Fox Benchmark](#foxbenchmark)
+5. [GPU Stochastic Simulation](#stochastic)
 
 ---
 
@@ -33,6 +34,12 @@ Also my first experience using Zig to try out the language and see what pros and
 
 [This](https://github.com/UndefFox/MiniProjects/tree/master/3.PreviewRenderer) is my first steps in doing rendering on a GPU via a proper Vulkan. Mainly done to practice organizing bigger codebase with clear design. The code itself isn't more complex than [official guide](https://vulkan-tutorial.com/), but has a sprinkle of managing memory for offscreen rendering and nice math algorithms.
 
+
 ## <a id="foxbenchmark">Fox Benchmark</a>
 
 [This assignment](https://github.com/UndefFox/MiniProjects/tree/master/4.CPUBenchmark)  was given to practice the basics of fast math implementation, but curiosity got the best of me, and I tried to achieve the maximum performance possible. Using a few research papers and help from other people, I've managed to achieve ~75% of the CBLAS library's performance while keeping the code relatively simple for a benchmark project.
+
+
+# <a id="stochastic">GPU Stochastic Simulation</a>
+
+Yet [another assignment](https://github.com/UndefFox/MiniProjects/tree/master/5.StochasticModel) that asked for something simple... yet I've decided to push it as far as I could. Someone asked me to run a basic HIV-1 math model to check out distribution via Monte-Carlo method, and I've set a goal to do so by running... 1.000.000 iterations for good measure :) CPU was a tad too slow so here we are!
