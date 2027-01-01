@@ -36,6 +36,6 @@ Since threads sleep most of the time, pipes are used to send commands between th
 
 - `src/workers/packageprocessorworker.hpp`: Networking — most of the networking code and the implementation logic for each protocol.
 - `src/workers/tuiWorker.hpp`: Flexible visuals — direct handling of inputs to allow for more controls and use of the small TUI implementation.
-- `src/app.h`: Composition — tried a new way of composing a class: instead of saving references, simply inheriting from them directly. It’s quite a bit more complex, but now we’ve saved a whole 12 bytes!!! (The current code accesses shared state directly, without pointers.)
+- `src/app.h`: Composition — tried the Curiously‑Recurring Template Pattern way of composing a class. It’s quite a bit more complex, but now we’ve saved a whole 12!!! bytes and no runtime overhead compared to god class approach. Yes, it's very necessary :)
 - `src/server/protocols.h`: Encryption — implemented encryption for each message.
 - `src/utils`: RAII — a bunch of wrappers to make using plain C types easier, such as sockets, pipes, and `SignalMaskGuard`.
